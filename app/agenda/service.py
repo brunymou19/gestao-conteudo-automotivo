@@ -1,9 +1,11 @@
 """Módulo de Agenda e Publicações (H03, H04, RN03). Usa a interface do módulo de produção."""
 from datetime import date, datetime, timedelta
 from app.producao import service as producao
+from app.agenda.politicas import LimiteDiario, IntervaloMinimo
 
 LIMITE_DIARIO = 2           # RN03 (informado pelo cliente)
 BLOQUEAR_NO_LIMITE = False  # cliente definiu: o sistema apenas AVISA
+INTERVALO_MINIMO_MINUTOS = 0
 DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 
 def _validar(data, hora):
@@ -12,24 +14,23 @@ def _validar(data, hora):
     except (ValueError, TypeError):
         raise ValueError("Use data AAAA-MM-DD e hora HH:MM")
 
+def politicas():
+    """Estratégias de agendamento ativas (padrão Strategy; ver politicas.py)."""
+    return [LimiteDiario(LIMITE_DIARIO, BLOQUEAR_NO_LIMITE), IntervaloMinimo(INTERVALO_MINIMO_MINUTOS)]
+
 def agendar(conn, conteudo_id, data, hora):
     _validar(data, hora)
     if producao.consultar_estado(conn, conteudo_id) in producao.ESTADOS_FINAIS:
         raise ValueError("Conteúdo já finalizado não pode ser agendado")
-    ja_no_dia = conn.execute("SELECT COUNT(*) n FROM agendamento WHERE data=? AND conteudo_id<>?",
-                             (data, conteudo_id)).fetchone()["n"]
-    excedeu = ja_no_dia >= LIMITE_DIARIO
-    if excedeu and BLOQUEAR_NO_LIMITE:
-        raise ValueError(f"Limite de {LIMITE_DIARIO} publicações por dia atingido em {data}")
     if conn.execute("SELECT 1 FROM agendamento WHERE data=? AND hora=? AND conteudo_id<>?",
                     (data, hora, conteudo_id)).fetchone():
         raise ValueError("Já existe publicação nesse horário; use horários diferentes")
+    alertas = [p.verificar(conn, conteudo_id, data, hora) for p in politicas()]
     conn.execute("INSERT OR REPLACE INTO agendamento(conteudo_id,data,hora) VALUES (?,?,?)",
                  (conteudo_id, data, hora))
     conn.commit()
     producao.mudar_estado(conn, conteudo_id, "agendado")
-    return {"alerta": f"Atenção: já há {ja_no_dia} publicações em {data} (limite {LIMITE_DIARIO})."
-            if excedeu else None}
+    return {"alerta": next((x for x in alertas if x), None)}
 
 def mover(conn, conteudo_id, data, hora=None):
     """Reorganiza a agenda: muda a data (e opcionalmente a hora) de um conteúdo já agendado."""
