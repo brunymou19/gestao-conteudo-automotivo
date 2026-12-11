@@ -18,6 +18,6 @@ Preserva os registros M01–M10 e acrescenta M11–M15. Datas reais quando const
 | M12 | 15/11/2026 | ADR-001, ADR-002, ADR-003 | Equipe | ADR-001 passa de Proposto a Aceito; criadas ADR-002 (stack) e ADR-003 (materiais por referência) | Médio | **Aceita**; documentada |
 | M13 | 15/11/2026 | H01–H07 | Equipe | Incluir critérios de aceitação nas histórias de usuário | Baixo | **Aceita**; a confirmar com o cliente |
 | M14 | 15/11/2026 | H05, H06, RN02, RN08 | Equipe | Definir valores provisórios: situações das oportunidades (nova, em conversa, aceita, recusada, concluída) e tipos de evento | Médio | **Aceita provisoriamente**; confirmar com o cliente |
-| M15 | 26/11/2026 | H03, RN03, C01 | Proposta da equipe a partir da dúvida 2 (hoje não há intervalo mínimo); interesse do cliente a confirmar | Intervalo mínimo configurável entre publicações no mesmo dia | Baixo (previsto; ver Template 22) | **Proposta — decisão do grupo pendente.** Candidata à mudança da Etapa 4 |
+| M15 | 11/12/2026 | H03, RN03, C01 | Decisão do grupo na Etapa 4 (evolução da dúvida 2) | Intervalo mínimo configurável entre publicações no mesmo dia (`INTERVALO_MINIMO_MINUTOS`) | Baixo (confirmado após implementação) | Aceita; implementada via TDD e padrão Strategy e verificada no CI |
 
-**Mudança escolhida para a Etapa 4:** ainda não há escolha formal. A recomendação é M15 (justificada em `18-analise-de-impacto.md`).
+Mudança escolhida para a Etapa 4: M15 (Intervalo mínimo configurável entre publicações no mesmo dia), formalmente escolhida pelo grupo, justificada em 18-analise-de-impacto.md, implementada e validada pelos testes automatizados.
