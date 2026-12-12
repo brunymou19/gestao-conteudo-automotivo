@@ -22,7 +22,7 @@
 
 ### Passo a passo (Windows PowerShell; em Linux/macOS use `python3` se necessário)
 1. Baixe o `.zip` anexado à release `v1.0` (ou use **Code → Download ZIP** no repositório) e extraia em uma pasta.
-2. 2. Abra um terminal **dentro da pasta que contém run.py**. Atenção: o ZIP do GitHub cria uma pasta dentro de outra (gestao-conteudo-automotivo-main\gestao-conteudo-automotivo-main); entre na interna e confira com dir run.py(PowerShell) ouls run.py (Linux/macOS).
+2. Abra um terminal **dentro da pasta que contém `run.py`**. Atenção: o ZIP do GitHub cria uma pasta dentro de outra (`gestao-conteudo-automotivo-main\gestao-conteudo-automotivo-main`); entre na pasta interna e confira com `dir run.py` (PowerShell) ou `ls run.py` (Linux/macOS).
 3. Instale as dependências: `pip install -r requirements.txt`
 4. Crie o administrador (você escolhe o usuário e uma senha de pelo menos 8 caracteres): `python criar_admin.py`
 5. *(Opcional)* carregue **dados fictícios** de demonstração: `python popular_demo.py`
