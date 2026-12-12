@@ -69,6 +69,10 @@ Regra do professor: cada história deve ser testada por um integrante que não a
 - **Pipeline (GitHub Actions):** (preencher apenas se tiver rodado na `main`, com data, resultado verde/vermelho e link da aba Actions)27 passaram
 - **Data e local da execução:** 26/11/2026, ambiente do assistente (cópia da `main`, commit 5281449). **A execução no computador do grupo ainda deve ser registrada.**
 
+- Data e hora do teste : 12/12/2026 - 07:29
+- Hash curto do commit da main : 92635c7
+- Comando executado (python -m pytest).
+
 ## Cenários de qualidade medidos
 | Cenário | Medida exigida | Valor obtido |
 |---|---|---|
