@@ -7,7 +7,6 @@ from app.producao import service as producao
 LIMITE_DIARIO = 2           # RN03 (informado pelo cliente)
 BLOQUEAR_NO_LIMITE = False  # cliente definiu: o sistema apenas AVISA
 DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
-_REGRA_RECORRENTE = None    # (dia_semana: int, titulo: str)
 
 
 def ler_intervalo(env):
@@ -72,75 +71,56 @@ def mover(conn, conteudo_id, data, hora=None):
     return agendar(conn, conteudo_id, data, hora_final)
 
 
-def definir_regra(conn, dia_semana, titulo):
-    """Define regra recorrente semanal (dia_semana 0..6 e título não vazio)."""
-    global _REGRA_RECORRENTE
-    if (
-        not isinstance(dia_semana, int)
-        or isinstance(dia_semana, bool)
-        or not (0 <= dia_semana <= 6)
-    ):
-        raise ValueError("Dia da semana deve ser inteiro entre 0 e 6")
-    if not isinstance(titulo, str) or not titulo.strip():
-        raise ValueError("Título da regra deve ser um texto não vazio")
-    _REGRA_RECORRENTE = (dia_semana, titulo.strip())
-
-
-def sugestoes(conn, dias=7, inicio=None):
-    """Gera sugestões de datas para a regra recorrente ainda não agendadas."""
-    if _REGRA_RECORRENTE is None:
-        return []
-    dia_semana, titulo = _REGRA_RECORRENTE
-    data_base = inicio if isinstance(inicio, date) else date.today()
-    agendadas = {
-        r["data"]
-        for r in conn.execute("SELECT DISTINCT data FROM agendamento").fetchall()
-    }
-    resultado = []
-    for offset in range(dias):
-        atual = data_base + timedelta(days=offset)
-        iso = atual.isoformat()
-        if atual.weekday() == dia_semana and iso not in agendadas:
-            resultado.append({
-                "data": iso,
-                "dia": DIAS[dia_semana],
-                "titulo": titulo,
-            })
-    return resultado
-
-
 def listar_agenda(conn):
-    """Lista os itens agendados ordenados por data e hora."""
+    rows = conn.execute("""SELECT a.data, a.hora, c.id, c.titulo, c.estado FROM agendamento a
+                           JOIN conteudo c ON c.id=a.conteudo_id ORDER BY a.data, a.hora""")
     hoje = date.today().isoformat()
-    rows = conn.execute(
-        """
-        SELECT a.conteudo_id,
-               a.data,
-               a.hora,
-               c.titulo,
-               c.estado
-        FROM agendamento a
-        LEFT JOIN conteudo c ON c.id = a.conteudo_id
-        ORDER BY a.data ASC, a.hora ASC, a.conteudo_id ASC
-        """
-    ).fetchall()
-    itens = []
-    for r in rows:
-        item = dict(r)
-        item["atrasado"] = bool(item.get("data") and item["data"] < hoje and item.get("estado") != "publicado")
-        itens.append(item)
-    return itens
-
+    return [{**dict(r), "atrasado": r["data"] < hoje and r["estado"] not in producao.ESTADOS_FINAIS}
+            for r in rows]
 
 def pendentes(conn):
-    """Lista conteúdos pendentes (ainda não agendados e não finalizados)."""
-    rows = conn.execute(
-        """
-        SELECT c.*
-        FROM conteudo c
-        WHERE c.id NOT IN (SELECT conteudo_id FROM agendamento)
-          AND COALESCE(c.estado, '') NOT IN ('agendado', 'publicado')
-        ORDER BY c.id ASC
-        """
-    ).fetchall()
+    """Conteúdos ainda sem data e não finalizados."""
+    marcas = ",".join("?" * len(producao.ESTADOS_FINAIS))
+    rows = conn.execute(f"""SELECT c.id, c.titulo, c.estado FROM conteudo c
+        LEFT JOIN agendamento a ON a.conteudo_id=c.id
+        WHERE a.conteudo_id IS NULL AND c.estado NOT IN ({marcas}) ORDER BY c.id""",
+        producao.ESTADOS_FINAIS)
     return [dict(r) for r in rows]
+
+# --- Regras semanais: conteúdos fixos em dias da semana viram sugestões na agenda ---
+def definir_regra(conn, dia_semana, descricao, categoria_id=None):
+    if dia_semana not in range(7):
+        raise ValueError("dia_semana deve ser de 0 (segunda) a 6 (domingo)")
+    if not (descricao or "").strip():
+        raise ValueError("Descrição é obrigatória")
+    conn.execute("INSERT OR REPLACE INTO regra_semanal VALUES (?,?,?)",
+                 (dia_semana, descricao.strip(), categoria_id or None))
+    conn.commit()
+
+def listar_regras(conn):
+    return [{**dict(r), "dia": DIAS[r["dia_semana"]]}
+            for r in conn.execute("SELECT * FROM regra_semanal ORDER BY dia_semana")]
+
+def remover_regra(conn, dia_semana):
+    if conn.execute("DELETE FROM regra_semanal WHERE dia_semana=?", (dia_semana,)).rowcount == 0:
+        raise LookupError("Regra não encontrada")
+    conn.commit()
+
+def sugestoes(conn, dias=14, hoje=None):
+    """Dias dos próximos `dias` que têm regra semanal e ainda não têm o conteúdo fixo agendado."""
+    hoje = hoje or date.today()
+    regras = {r["dia_semana"]: r for r in conn.execute("SELECT * FROM regra_semanal")}
+    saida = []
+    for i in range(dias):
+        d = hoje + timedelta(days=i)
+        r = regras.get(d.weekday())
+        if not r:
+            continue
+        sql = "SELECT 1 FROM agendamento a JOIN conteudo c ON c.id=a.conteudo_id WHERE a.data=?"
+        args = [d.isoformat()]
+        if r["categoria_id"]:
+            sql += " AND c.categoria_id=?"; args.append(r["categoria_id"])
+        if not conn.execute(sql, args).fetchone():
+            saida.append({"data": d.isoformat(), "dia": DIAS[d.weekday()],
+                          "descricao": r["descricao"], "categoria_id": r["categoria_id"]})
+    return saida
