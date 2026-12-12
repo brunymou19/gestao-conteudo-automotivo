@@ -18,10 +18,10 @@ Sistema para auxiliar o administrador de uma página de conteúdo automotivo a *
 
 ## Status
 
-- Etapa atual: primeiro incremento implementado (MVP) e documentação atualizada.
-- Stack: Python, Flask e SQLite. Cinco módulos implementados (conteúdo, produção, agenda, eventos e oportunidades, acesso) com 27 testes automatizados.
-- Falta: avaliação do primeiro incremento com o cliente (veja [`docs/10-pendencias.md`](docs/10-pendencias.md)).
-- Requisitos, regras e prioridades marcados como "pendentes" aguardam validação com o cliente (veja [`docs/10-pendencias.md`](docs/10-pendencias.md) e as *Issues* do repositório).
+- Etapa atual: Etapa 4, versão `v1.0`: primeiro incremento, mudança M15 (intervalo mínimo entre publicações) e padrão Strategy nas políticas de agendamento implementados, com pipeline de testes e cobertura no GitHub Actions.
+- Stack: Python, Flask e SQLite. Cinco módulos (conteúdo, produção, agenda, eventos e oportunidades, acesso).
+- Para instalar, executar e testar: veja o [`LEIAME.md`](LEIAME.md).
+- Pendente: avaliação formal do incremento com o cliente (veja [`docs/10-pendencias.md`](docs/10-pendencias.md)); requisitos e valores marcados como "pendentes" aguardam essa validação.
 
 ## Documentação
 
@@ -48,6 +48,8 @@ Sistema para auxiliar o administrador de uma página de conteúdo automotivo a *
 | ADR-001 | [Organização modular do sistema](docs/adr/ADR-001-organizacao-modular.md) |
 | ADR-002 | [Stack: Python, Flask e SQLite](docs/adr/ADR-002-stack-python-flask-sqlite.md) |
 | ADR-003 | [Materiais como referências (sem upload)](docs/adr/ADR-003-materiais-por-referencia.md) |
+| ADR-004 | [Strategy nas políticas de agendamento](docs/adr/ADR-004-strategy-politicas-agendamento.md) |
+| LEIAME | [Instalação, execução e testes](LEIAME.md) |
 
 ## Como contribuir (equipe)
 
